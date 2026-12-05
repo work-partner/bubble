@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Tab — Bubble</title>
+  <style>
+    :root {
+      --bg: #0f0f14;
+      --surface: rgba(30, 30, 44, .72);
+      --text: #e9e9f2;
+      --text-dim: #9a9ab0;
+      --accent: #7c8cff;
+      --grad: linear-gradient(135deg, #5aa8ff, #7c8cff 45%, #b18aff);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      overflow: hidden;
+    }
+    .orb {
+      position: fixed; border-radius: 999px; filter: blur(90px); opacity: .5;
+      pointer-events: none;
+    }
+    .orb.a { width: 420px; height: 420px; left: -120px; top: -140px; background: #2a4a9e; animation: drift 16s ease-in-out infinite alternate; }
+    .orb.b { width: 380px; height: 380px; right: -110px; bottom: -130px; background: #4d3380; animation: drift 19s ease-in-out infinite alternate-reverse; }
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(40px, 30px) scale(1.12); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .orb { animation: none; }
+    }
+
+    main {
+      position: relative;
+      height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 26px;
+      padding: 24px;
+    }
+
+    #clockbox { text-align: center; }
+    #clock {
+      font-size: 64px; font-weight: 200;
+      letter-spacing: 2px;
+      background: var(--grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-variant-numeric: tabular-nums;
+    }
+    #date { color: var(--text-dim); margin-top: 4px; }
+    #greet { color: var(--text); font-weight: 600; margin-top: 6px; }
+
+    form#search { width: min(560px, 82vw); }
+    #searchwrap {
+      display: flex; align-items: center; gap: 10px;
+      height: 46px; padding: 0 20px;
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: 0 8px 32px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.07);
+      backdrop-filter: blur(6px);
+    }
+    #searchwrap:focus-within { box-shadow: 0 8px 32px rgba(0,0,0,.35), inset 0 0 0 1px rgba(124,140,255,.55); }
+    #searchwrap svg { width: 16px; height: 16px; color: var(--text-dim); flex: none; }
+    #q {
+      flex: 1; border: 0; outline: 0; background: transparent;
+      color: var(--text); font: inherit; font-size: 14.5px;
+    }
+    #q::placeholder { color: #6a6a82; }
+    #engine { color: var(--text-dim); font-size: 11.5px; flex: none; padding-left: 6px; border-left: 1px solid rgba(255,255,255,.12); }
+
+    #tiles {
+      display: grid;
+      grid-template-columns: repeat(6, 84px);
+      gap: 14px;
+    }
+    @media (max-width: 640px) { #tiles { grid-template-columns: repeat(3, 84px); } }
+    .tile {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 0; border: 0; background: transparent; color: var(--text-dim);
+      font: inherit; font-size: 11px;
+      cursor: pointer;
+    }
+    .tile .box {
+      width: 84px; height: 84px;
+      border-radius: 22px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text);
+      font-size: 26px; font-weight: 600;
+      background-image: var(--grad);
+      background-size: 0 0; /* keep --surface visible; gradient letter below */
+      transition: transform .15s ease, box-shadow .15s ease;
+      overflow: hidden;
+    }
+    .tile:hover .box { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 10px 24px rgba(0,0,0,.4); }
+    .tile .box img { width: 100%; height: 100%; object-fit: cover; }
+    .tile .box .letter {
+      width: 44px; height: 44px; border-radius: 999px;
+      background: var(--grad);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 19px;
+    }
+    .tile span.lbl { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    #footer {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px;
+      color: #6a6a82; font-size: 11.5px;
+    }
+    #drm { display: flex; align-items: center; gap: 7px; }
+    #drm .led { width: 8px; height: 8px; border-radius: 999px; background: #6a6a82; }
+    #drm.on { color: #4dd88f; }
+    #drm.on .led { background: #4dd88f; box-shadow: 0 0 8px rgba(77,216,143,.8); }
+
+    #go-hint { color: var(--text-dim); display: none; }
+  </style>
+</head>
+<body>
+  <div class="orb a"></div>
+  <div class="orb b"></div>
+
+  <main id="main">
+    <div id="clockbox">
+      <div id="clock">--:--</div>
+      <div id="date"></div>
+      <div id="greet"></div>
+    </div>
+
+    <form id="search">
+      <div id="searchwrap">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="q" type="text" placeholder="Search the web or type a URL" autocomplete="off" spellcheck="false">
+        <span id="engine"></span>
+      </div>
+    </form>
+
+    <div id="tiles"></div>
+
+    <div id="go-hint">Loading…</div>
+  </main>
+
+  <div id="footer">
+    <span id="hints">Ctrl+T new tab · Ctrl+W close · Ctrl+L address bar · Ctrl+D bookmark</span>
+    <span id="drm"><span class="led"></span><span id="drm-text">Checking DRM…</span></span>
+  </div>
+
+  <script>
+  (function () {
+    'use strict'
+
+    var params = new URLSearchParams(location.search)
+
+    // Redirect hop: when a tab (re)opens a real page, it starts here with ?go=<url>.
+    var go = params.get('go')
+    if (go) {
+      document.getElementById('main').style.display = 'none'
+      document.getElementById('go-hint').style.display = 'block'
+      setTimeout(function () { location.replace(go) }, 60)
+      return
+    }
+
+    // ---- clock ----
+    function tick () {
+      var d = new Date()
+      var hh = String(d.getHours()).padStart(2, '0')
+      var mm = String(d.getMinutes()).padStart(2, '0')
+      document.getElementById('clock').textContent = hh + ':' + mm
+      document.getElementById('date').textContent =
+        d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+      var h = d.getHours()
+      document.getElementById('greet').textContent =
+        h < 5 ? 'Up late? Let\u2019s browse.' :
+        h < 12 ? 'Good morning' :
+        h < 18 ? 'Good afternoon' : 'Good evening'
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    // ---- DRM (Widevine) status ----
+    (function () {
+      var drm = document.getElementById('drm')
+      var txt = document.getElementById('drm-text')
+      function set (on, label) { drm.classList.toggle('on', !!on); txt.textContent = label }
+      set(false, 'Checking DRM…')
+      var config = [{
+        initDataTypes: ['cenc', 'keyids', 'webm'],
+        audioCapabilities: [{ contentType: 'audio/mp4; codecs="mp4a.40.2"', robustness: 'SW_SECURE_CRYPTO' }],
+        videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"', robustness: 'SW_SECURE_CRYPTO' }]
+      }]
+      if (navigator.requestMediaKeySystemAccess) {
+        navigator.requestMediaKeySystemAccess('com.widevine.alpha', config)
+          .then(function () { set(true, 'Widevine DRM active') })
+          .catch(function () { set(false, 'DRM not available') })
+      } else {
+        set(false, 'DRM not available')
+      }
+    })()
+
+    // ---- search / tiles ----
+    var DEFAULT_TILES = [
+      { title: 'Wikipedia', url: 'https://www.wikipedia.org' },
+      { title: 'YouTube', url: 'https://www.youtube.com' },
+      { title: 'GitHub', url: 'https://github.com' },
+      { title: 'Reddit', url: 'https://www.reddit.com' },
+      { title: 'Gmail', url: 'https://mail.google.com' },
+      { title: 'Maps', url: 'https://maps.google.com' }
+    ]
+
+    var searchForm = document.getElementById('search')
+    var input = document.getElementById('q')
+
+    if (window.BubbleNTP) {
+      window.BubbleNTP.getData().then(function (data) {
+        var engine = (data && data.engine) || { name: 'Search' }
+        document.getElementById('engine').textContent = engine.name
+
+        var bms = (data && data.bookmarks) || []
+        var tiles = bms.length ? bms.slice(0, 6) : DEFAULT_TILES
+        var wrap = document.getElementById('tiles')
+        wrap.textContent = ''
+        tiles.forEach(function (t) {
+          var el = document.createElement('button')
+          el.className = 'tile'
+          el.type = 'button'
+          var box = document.createElement('div'); box.className = 'box'
+          if (t.favicon) {
+            var img = document.createElement('img')
+            img.src = t.favicon
+            img.onerror = function () {
+              img.remove()
+              var l = document.createElement('div'); l.className = 'letter'
+              l.textContent = (t.title || t.url)[0].toUpperCase()
+              box.appendChild(l)
+            }
+            box.appendChild(img)
+          } else {
+            var l = document.createElement('div'); l.className = 'letter'
+            l.textContent = (t.title || t.url || '?')[0].toUpperCase()
+            box.appendChild(l)
+          }
+          var lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = t.title || t.url
+          el.appendChild(box); el.appendChild(lbl)
+          el.addEventListener('click', function () { window.BubbleNTP.openUrl(t.url) })
+          wrap.appendChild(el)
+        })
+      }).catch(function () { /* keep defaults hidden */ })
+    } else {
+      document.getElementById('engine').textContent = 'Offline'
+    }
+
+    searchForm.addEventListener('submit', function (e) {
+      e.preventDefault()
+      var v = input.value.trim()
+      if (!v) return
+      if (window.BubbleNTP) window.BubbleNTP.navigate(v)
+    })
+  })()
+  </script>
+</body>
+</html>
