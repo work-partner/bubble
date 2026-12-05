@@ -1,0 +1,52 @@
+# Builds the Windows .exe files of Bubble.
+#
+#  - Manual run:  Actions tab -> "Build Windows EXE" -> Run workflow
+#                 (grab the "Bubble-Windows-exe" artifact from the run page)
+#  - Release run: push a tag starting with "v" (e.g. v1.0.0) — the installers
+#                 are attached to a GitHub Release automatically.
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies (Electron 45.5.0 + Widevine CDM)
+        run: npm install --no-audit --no-fund
+
+      # Newer npm versions gate install scripts behind an allowlist; make sure
+      # the Electron binary is actually downloaded whatever npm does.
+      - name: Ensure Electron binary is downloaded
+        run: node -e "const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('node_modules/electron/dist')&&fs.existsSync('node_modules/electron/install.js'))cp.execSync('node node_modules/electron/install.js',{stdio:'inherit'})"
+
+      - name: Static checks
+        run: npm run check
+
+      - name: Build Bubble installers
+        run: npx electron-builder --win --publish never
+
+      - name: Upload artifacts (Bubble-Setup-x.y.z.exe, Bubble-Portable-x.y.z.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bubble-Windows-exe
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Attach installers to GitHub Release (tag builds)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
