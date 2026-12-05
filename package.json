@@ -1,0 +1,58 @@
+{
+  "name": "bubble-browser",
+  "productName": "Bubble",
+  "version": "1.0.0",
+  "description": "Bubble — a clean, fast, Chromium-based browser with built-in tracker blocking, tab sleeping and Widevine DRM support",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "author": "Bubble Browser Project",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "electron .",
+    "check": "node scripts/check.js",
+    "smoke": "node scripts/smoke.js",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "https://github.com/castlabs/electron-releases#v45.5.0+wvcus",
+    "electron-builder": "^26.18.0",
+    "js-yaml": "^4.1.0"
+  },
+  "build": {
+    "appId": "com.bubble.browser",
+    "productName": "Bubble",
+    "copyright": "Copyright © 2026 Bubble Browser Project",
+    "electronDownload": {
+      "mirror": "https://github.com/castlabs/electron-releases/releases/download/"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "scripts/**/*",
+      "README.md",
+      "LICENSE",
+      "CHECKS.md"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Bubble-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Bubble-Portable-${version}.${ext}"
+    }
+  }
+}
