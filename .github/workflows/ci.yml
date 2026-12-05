@@ -1,0 +1,50 @@
+# CI — every push / PR / manual run.
+# Runs the static checks and the headless end-to-end smoke test on Linux.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies (Electron for Content Security with Widevine)
+        run: npm install --no-audit --no-fund
+
+      # Newer npm versions gate install scripts behind an allowlist; make sure
+      # the Electron binary is actually downloaded whatever npm does.
+      - name: Ensure Electron binary is downloaded
+        run: node -e "const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('node_modules/electron/dist')&&fs.existsSync('node_modules/electron/install.js'))cp.execSync('node node_modules/electron/install.js',{stdio:'inherit'})"
+
+      - name: Static checks (syntax, config, deps, workflows, assets)
+        run: npm run check
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Xvfb (virtual display)
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Ensure Electron binary is downloaded
+        run: node -e "const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('node_modules/electron/dist')&&fs.existsSync('node_modules/electron/install.js'))cp.execSync('node node_modules/electron/install.js',{stdio:'inherit'})"
+
+      - name: Headless end-to-end smoke test (boot, tabs, sleep/wake, navigate)
+        run: xvfb-run -a npm run smoke
